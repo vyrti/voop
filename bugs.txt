@@ -1,0 +1,59 @@
+Voop — still-open findings
+Verified against the tree at 1ee85e9 (2026-12-26). The earlier audit.txt and
+bugs.txt covered the pre-hardening tree; those findings (CSRF, forwarding-header
+stripping, Argon2 bounds, traversal, rate-limiter saturation and races, connection
+caps, TLS reload, request_host parsing, security headers, formatting, push.sh
+credential validation, probe loopback restriction) are fixed in the current tree.
+Only the items below remain.
+
+1. **No application-level SSRF destination restriction** — `src/config.rs`,
+   `build_route`. An `upstream` URL needs only to be `http://` with an authority, no
+   embedded credentials and no query; loopback, private/cluster-internal, link-local,
+   metadata addresses and arbitrary ports/DNS names are accepted. Users cannot choose
+   upstreams (operator ConfigMap only), and the shipped comments assign egress control
+   to NetworkPolicy, so this is a design residual rather than a user-exploitable hole.
+   If in-code containment is wanted: validate resolved IPs at connect time against an
+   explicit allowlist, reject forbidden ranges/ports, and pin against DNS rebinding.
+
+2. **Proxied-body resource bounds are incomplete** — `src/main.rs`, `serve_tcp`;
+   `src/proxy.rs`, `forward`; `src/limits.rs`. Request bodies have a 30 s idle timeout
+   and connections are capped, but there is no total byte cap and no total-duration cap
+   on request or response bodies, no idle timeout on response streaming, no per-IP
+   connection cap, and upgraded tunnels (`copy_bidirectional`) run unbounded. A client
+   trickling within the idle interval can hold connections/upstreams indefinitely.
+   Decide explicit total/idle bounds for bodies and upgrades, or document unbounded
+   streaming as an accepted policy protected externally.
+
+3. **Trusted `X-Forwarded-Host` / `X-Forwarded-Port` are ignored** — `src/proxy.rs`,
+   `forward` / `Forwarding::apply`. Only `X-Forwarded-For` and `X-Forwarded-Proto` from a
+   trusted proxy are read; the forwarded host is taken from `Host` and the port inferred
+   from it (default 80/443). A trusted proxy that rewrites `Host` but supplies the
+   external authority in `X-Forwarded-Host` yields wrong `X-Forwarded-Host`/`-Port`
+   headers upstream. The shipped Traefik deployment preserves `Host`, so this only
+   bites nonstandard proxy contracts; read the trusted fields (after stripping) if that
+   contract is to be supported.
+
+4. **Upstream `Alt-Svc` passes through when HTTP/3 is disabled** — `src/main.rs`,
+   `serve_tcp`; `src/proxy.rs`, `strip_hop_by_hop`. `alt-svc` is not in the hop-by-hop
+   removal list, and voop's own value is inserted only when HTTP/3 is enabled
+   (`VOOP_ALT_SVC` is not even read otherwise), so an upstream's `Alt-Svc` reaches
+   browsers untouched. This contradicts README's "Upstream `Alt-Svc` headers are always
+   removed." With HTTP/3 on, `VOOP_ALT_SVC=""` replaces the upstream value with an empty
+   header rather than removing it. Strip `alt-svc` from upstream responses before
+   optionally inserting voop's own, in both modes.
+
+5. **Argon2 verification cannot be cancelled once running** — `src/auth.rs`,
+   `check_password`. Hash parameters are now bounded (OWASP minimums; at most
+   m=64 MiB, t=10, p=8), and attempts are counted before verification, but
+   `verify_password` runs in `spawn_blocking`: if the client disconnects or the 20 s
+   own-page deadline fires, the work and its semaphore permit (2 permits) continue to
+   completion. Slow-but-allowed hashes can therefore occupy both permits past outer
+   deadlines. Accept and document this, tighten parameter ceilings to measured latency,
+   or move verification to a bounded worker pool.
+
+6. **HTTP/3 request trailers are dropped** — `src/h3.rs`, `H3Body::poll_frame`. Only
+   `poll_recv_data` is read; trailers are never emitted as `Frame::trailers`, unlike
+   the response path. This is now a documented policy (matching HTTP/1.1 in voop), but
+   upstreams relying on request trailers (checksums, signatures, gRPC metadata) lose
+   them over HTTP/3. Preserve trailers via `poll_recv_trailers` or keep the explicit
+   policy.

@@ -1,0 +1,291 @@
+/* voop: a road barrier in front of the cluster. Closed on sign-in, raised once you are through. */
+
+:root {
+  color-scheme: light dark;
+  --concrete: #e6e5df;
+  --booth: #f6f5f1;
+  --asphalt: #2d3137;
+  --steel: #565d66;
+  --rule: #c6c5bd;
+  --signal: #f2c12e;
+  --stripe: #25282d;
+  --alarm: #a3261d;
+  --sign-face: "DIN Alternate", "Bahnschrift", "D-DIN", "Roboto Condensed", "Arial Narrow", sans-serif;
+  --text-face: "Avenir Next", "Segoe UI", "Helvetica Neue", system-ui, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --concrete: #2a2e33;
+    --booth: #33383e;
+    --asphalt: #ebeae4;
+    --steel: #b0b5bc;
+    --rule: #4a5058;
+    --alarm: #ff9a8f;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: var(--text-face);
+  font-size: 100%;
+  line-height: 1.5;
+  color: var(--asphalt);
+  background: var(--concrete);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  padding: 2.5rem 1.25rem;
+}
+
+main {
+  width: 100%;
+}
+
+main.narrow {
+  max-width: 25rem;
+}
+
+main.wide {
+  max-width: 42rem;
+  align-self: start;
+  margin-top: 10vh;
+}
+
+/* Header: barrier emblem, title, optional sign-out */
+
+.masthead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem 1.25rem;
+  margin-bottom: 2rem;
+}
+
+.masthead .heading {
+  flex: 1 1 14rem;
+}
+
+h1 {
+  margin: 0 0 0.4rem;
+  font-family: var(--sign-face);
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: 0.005em;
+}
+
+.lede {
+  margin: 0;
+  max-width: 38ch;
+  color: var(--steel);
+}
+
+.gate {
+  position: relative;
+  flex: none;
+  width: 4.25rem;
+  height: 4.25rem;
+}
+
+.gate .post {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 0.8rem;
+  height: 2.4rem;
+  background: var(--asphalt);
+  border-radius: 2px 2px 0 0;
+}
+
+.gate .arm {
+  position: absolute;
+  left: 0.4rem;
+  bottom: 1.6rem;
+  width: 3.85rem;
+  height: 0.6rem;
+  background: repeating-linear-gradient(90deg, var(--signal) 0 0.64rem, var(--stripe) 0.64rem 1.28rem);
+  border-radius: 0 0.3rem 0.3rem 0;
+  transform-origin: 0.3rem 50%;
+}
+
+.gate.open .arm {
+  transform: rotate(-68deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gate.open .arm {
+    animation: lift 0.75s cubic-bezier(0.3, 0.8, 0.35, 1) 0.2s both;
+  }
+}
+
+@keyframes lift {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(-68deg);
+  }
+}
+
+/* Sign-in form */
+
+.login label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-weight: 600;
+}
+
+.login input[type="password"] {
+  display: block;
+  width: 100%;
+  padding: 0.7rem 0.8rem;
+  font: inherit;
+  font-size: 1.125rem;
+  color: var(--asphalt);
+  background: var(--booth);
+  border: 2px solid var(--asphalt);
+  border-radius: 0.25rem;
+}
+
+button {
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 0.25rem;
+}
+
+.login button {
+  display: block;
+  width: 100%;
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  color: var(--concrete);
+  background: var(--asphalt);
+  border: 2px solid var(--asphalt);
+}
+
+.login button:hover {
+  color: var(--stripe);
+  background: var(--signal);
+  border-color: var(--stripe);
+}
+
+button.quiet {
+  padding: 0.45rem 0.95rem;
+  color: var(--asphalt);
+  background: transparent;
+  border: 2px solid var(--rule);
+}
+
+button.quiet:hover {
+  border-color: var(--asphalt);
+}
+
+.signout {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 3px solid var(--asphalt);
+  outline-offset: 3px;
+}
+
+.alert {
+  margin: 0 0 1.25rem;
+  padding: 0.7rem 0.9rem;
+  color: var(--alarm);
+  font-weight: 600;
+  background: var(--booth);
+  border-left: 4px solid var(--alarm);
+}
+
+/* Service list */
+
+.services {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 2px solid var(--asphalt);
+}
+
+.services li {
+  border-bottom: 1px solid var(--rule);
+}
+
+.services a {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.1rem 1rem;
+  padding: 0.95rem 0.75rem 0.95rem 1rem;
+  color: inherit;
+  text-decoration: none;
+  border-left: 5px solid transparent;
+}
+
+.services a:hover {
+  background: var(--booth);
+  border-left-color: var(--signal);
+}
+
+.services .name {
+  font-family: var(--sign-face);
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.services .where {
+  align-self: center;
+  color: var(--steel);
+  font-size: 0.9rem;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.services .about {
+  grid-column: 1 / -1;
+  max-width: 60ch;
+  color: var(--steel);
+}
+
+.empty {
+  padding: 1rem 0;
+  border-top: 2px solid var(--asphalt);
+}
+
+code {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.92em;
+}
+
+.back a {
+  color: var(--asphalt);
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+
+@media (max-width: 32rem) {
+  h1 {
+    font-size: 1.9rem;
+  }
+
+  .services a {
+    grid-template-columns: 1fr;
+  }
+
+  .services .where {
+    text-align: left;
+  }
+}
